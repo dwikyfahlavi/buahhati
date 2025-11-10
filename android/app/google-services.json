@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "285159455706",
+    "project_id": "buah-hati-b45ac",
+    "storage_bucket": "buah-hati-b45ac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:285159455706:android:f57526c6987fa229221ee3",
+        "android_client_info": {
+          "package_name": "com.example.buah_hati"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiHarQtSEVeu9lxtjNSVHm5rQpIUokEk4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

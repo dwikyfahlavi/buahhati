@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/buah_hati.iml" filepath="$PROJECT_DIR$/buah_hati.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/buah_hati_android.iml" filepath="$PROJECT_DIR$/android/buah_hati_android.iml" />
+    </modules>
+  </component>
+</project>
