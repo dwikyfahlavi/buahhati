@@ -3,6 +3,7 @@ import 'package:buah_hati/main.dart';
 import 'package:buah_hati/use_case/education/education_add_page.dart';
 import 'package:buah_hati/use_case/myth_fact/myth_fact_add_page.dart';
 import 'package:buah_hati/utils/app_colors.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -98,6 +99,33 @@ class SettingsPageState extends State<SettingsPage> {
                 backgroundColor: Colors.redAccent,
               ),
               child: const Text('Test Notification'),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            child: ElevatedButton(
+              onPressed: () async {
+                try {
+                  // Sign out using Firebase Auth and navigate to login route
+                  await FirebaseAuth.instance.signOut();
+                  setState(() {
+                    _isAuthenticated = false;
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Berhasil logout')),
+                  );
+                  Navigator.of(context)
+                      .pushNamedAndRemoveUntil('/login', (route) => false);
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Logout gagal: $e')),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.grey,
+              ),
+              child: const Text('Logout'),
             ),
           ),
         ],
@@ -207,17 +235,14 @@ class SettingsPageState extends State<SettingsPage> {
 
   tz.TZDateTime _nextInstanceOf19() {
     final now = tz.TZDateTime.now(tz.local);
-    print('Current time: $now');
 
     final scheduledDate =
         tz.TZDateTime(tz.local, now.year, now.month, now.day, 19);
-    print('Scheduled time before adjustment: $scheduledDate');
 
     final adjustedDate = scheduledDate.isBefore(now)
         ? scheduledDate.add(const Duration(days: 1))
         : scheduledDate;
 
-    print('Final scheduled time: $adjustedDate');
     return adjustedDate;
   }
 
@@ -228,14 +253,14 @@ class SettingsPageState extends State<SettingsPage> {
   void _navigateToAddContent() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => AddContentForm()),
+      MaterialPageRoute(builder: (context) => const AddContentForm()),
     );
   }
 
   void _navigateToAddMythFact() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => AddMythFactForm()),
+      MaterialPageRoute(builder: (context) => const AddMythFactForm()),
     );
   }
 }

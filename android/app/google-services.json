@@ -12,7 +12,12 @@
           "package_name": "com.example.buah_hati"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "285159455706-d4p7p817jaltppi1icrb4a8glum30sig.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCiHarQtSEVeu9lxtjNSVHm5rQpIUokEk4"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "285159455706-d4p7p817jaltppi1icrb4a8glum30sig.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

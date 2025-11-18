@@ -1,9 +1,13 @@
 import 'package:buah_hati/use_case/home_page/home_page.dart';
+import 'package:buah_hati/use_case/login/login_page.dart';
+import 'package:buah_hati/use_case/register/register_page.dart';
 import 'package:buah_hati/use_case/splash/pages/splash_page.dart';
 import 'package:flutter/material.dart';
 
 class AppRoutes {
   static const String splash = '/';
+  static const String login = '/login';
+  static const String register = '/register';
   static const String home = '/home';
   static const String notes = '/notes';
   static const String searchNotes = '/searchNotes';
@@ -12,6 +16,10 @@ class AppRoutes {
     switch (settings.name) {
       case splash:
         return MaterialPageRoute(builder: (_) => const SplashPage());
+      case login:
+        return MaterialPageRoute(builder: (_) => const LoginPage());
+      case register:
+        return MaterialPageRoute(builder: (_) => const RegisterPage());
       case home:
         return MaterialPageRoute(builder: (_) => const HomePage());
       // case notes:

@@ -1,14 +1,15 @@
 import 'dart:io';
 
 import 'package:buah_hati/data/services/navigation_service.dart';
+import 'package:buah_hati/firebase_options.dart';
 import 'package:buah_hati/utils/app_routes.dart';
 import 'package:buah_hati/utils/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:permission_handler/permission_handler.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -16,12 +17,8 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
-      options: const FirebaseOptions(
-    appId: '1:285159455706:android:f57526c6987fa229221ee3',
-    messagingSenderId: '285159455706',
-    projectId: 'buah-hati-b45ac',
-    apiKey: 'AIzaSyCiHarQtSEVeu9lxtjNSVHm5rQpIUokEk4',
-  )); // Initialize Firebase
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   await requestExactAlarmPermission(); // Request exact alarm permission
   requestNotificationPermission(); // Request notification permission
   initializeNotifications(); // initialize notifications

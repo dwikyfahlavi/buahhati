@@ -170,7 +170,8 @@ class EducationScreenState extends State<EducationScreen> {
       // Return the direct link format
       return "https://drive.google.com/uc?id=$fileId";
     } else {
-      throw Exception("Invalid Google Drive file URL");
+      return '';
+      // throw Exception("Invalid Google Drive file URL");
     }
   }
 }

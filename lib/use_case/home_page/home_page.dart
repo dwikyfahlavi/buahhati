@@ -1,5 +1,6 @@
 import 'package:buah_hati/data/models/content_list_model.dart';
 import 'package:buah_hati/data/models/myth_fact_model.dart';
+import 'package:buah_hati/use_case/drug/medicine_tracker_admin_page.dart';
 import 'package:buah_hati/use_case/drug/medicine_tracker_page.dart';
 import 'package:buah_hati/use_case/education/education_page.dart';
 import 'package:buah_hati/use_case/home_page/home_page_bloc.dart';
@@ -49,7 +50,8 @@ class _HomePageState extends State<HomePage> {
           });
         },
       ),
-      MedicineTrackerPage(),
+      const MedicineTrackerPage(),
+      const MedicineTrackerAdminPage(),
       const SettingsPage(),
     ];
 
@@ -113,6 +115,18 @@ class _HomePageState extends State<HomePage> {
                         size: 24,
                       ),
                       label: 'Pengingat',
+                    ),
+                    BottomNavigationBarItem(
+                      backgroundColor: AppColors.secondaryColor,
+                      activeIcon: Icon(
+                        Icons.settings,
+                        size: 24,
+                      ),
+                      icon: Icon(
+                        Icons.settings_outlined,
+                        size: 24,
+                      ),
+                      label: 'Dashboard Pengingat',
                     ),
                     BottomNavigationBarItem(
                       backgroundColor: AppColors.secondaryColor,

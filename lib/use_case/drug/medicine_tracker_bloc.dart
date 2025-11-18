@@ -1,4 +1,6 @@
 import 'package:buah_hati/data/services/local_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -35,7 +37,13 @@ class MedicineTrackerBloc {
   }
 
   Future<void> _saveData() async {
+    final auth = FirebaseAuth.instance;
+    final firestore = FirebaseFirestore.instance;
     await _localStorage.saveDateStatus(_dateStatus);
+    await firestore
+        .collection('reminder')
+        .doc(auth.currentUser?.uid)
+        .set(_dateStatus);
     _loadData();
   }
 

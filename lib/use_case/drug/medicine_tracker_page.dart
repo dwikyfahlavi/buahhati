@@ -23,11 +23,12 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
 
   void _showDialogIfNeeded() {
     if (!bloc.isTodayMarked) {
-      Future.delayed(Duration.zero, () => _showMarkMedicineDialog());
+      Future.delayed(
+          Duration.zero, () => _showMarkMedicineDialog(bloc.todayKey));
     }
   }
 
-  void _showMarkMedicineDialog() {
+  void _showMarkMedicineDialog(String date) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -55,14 +56,14 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
             TextButton(
               onPressed: () {
                 // Mark as submitted for today and save status
-                _markMedicineTimeForToday('green');
+                _markMedicineTimeForToday('green', date);
                 Navigator.of(context).pop();
               },
               child: const Text('Tepat Waktu'),
             ),
             TextButton(
               onPressed: () {
-                _markMedicineTimeForToday('red');
+                _markMedicineTimeForToday('red', date);
                 // Leave the dialog to appear again later
                 Navigator.of(context).pop();
               },
@@ -74,8 +75,8 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
     );
   }
 
-  void _markMedicineTimeForToday(String status) {
-    bloc.updateDateStatus(_dateFormat.format(DateTime.now()), status);
+  void _markMedicineTimeForToday(String status, String date) {
+    bloc.updateDateStatus(date, status);
     bloc.setTodayMarked(true);
   }
 
@@ -100,7 +101,30 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
 
         return GestureDetector(
           onTap: () {
-            _showMarkMedicineDialog();
+            final DateTime now = DateTime.now();
+            final DateTime tappedDate =
+                DateTime(date.year, date.month, date.day);
+            final DateTime today = DateTime(now.year, now.month, now.day);
+
+            if (tappedDate.isAfter(today)) {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Tidak bisa memilih tanggal'),
+                  content: const Text(
+                      'Anda tidak dapat memilih tanggal setelah hari ini.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
+              return;
+            } else {
+              _showMarkMedicineDialog(formattedDate);
+            }
           },
           child: Container(
             decoration: BoxDecoration(
@@ -229,10 +253,4 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
           }),
     );
   }
-}
-
-void main() {
-  runApp(MaterialApp(
-    home: MedicineTrackerPage(),
-  ));
 }

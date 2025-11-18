@@ -1,6 +1,7 @@
 import 'package:buah_hati/data/services/navigation_service.dart';
 import 'package:buah_hati/utils/app_colors.dart';
 import 'package:buah_hati/utils/app_routes.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class SplashPage extends StatefulWidget {
@@ -14,15 +15,45 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    _navigateToHome();
+    _checkLoginWithFirebase();
   }
 
-  _navigateToHome() async {
-    Future.delayed(const Duration(seconds: 3), () {
-      // getIt.get<NoteBloc>().add(GetNotes());
-      NavigationService.pushAndRemoveUntil(AppRoutes.home);
-    });
+  Future<void> _checkLoginWithFirebase() async {
+    // Make sure to add `import 'package:firebase_auth/firebase_auth.dart';` at the top of the file.
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      print('Current user: ${user?.email}');
+      if (user != null) {
+        // Optionally refresh user data
+        await user.reload();
+        final refreshedUser = FirebaseAuth.instance.currentUser;
+        if (refreshedUser != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            NavigationService.pushAndRemoveUntil(AppRoutes.home);
+          });
+          return;
+        }
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        NavigationService.pushAndRemoveUntil(AppRoutes.login);
+      });
+    } catch (_) {
+      // On error, navigate to login as a safe fallback
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        NavigationService.pushAndRemoveUntil(AppRoutes.login);
+      });
+    }
   }
+
+  // _navigateToHome() async {
+  //   Future.delayed(const Duration(seconds: 3), () {
+  //     // getIt.get<NoteBloc>().add(GetNotes());
+  //     NavigationService.pushAndRemoveUntil(AppRoutes.home);
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
