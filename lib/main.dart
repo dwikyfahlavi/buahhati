@@ -11,8 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-    FlutterLocalNotificationsPlugin();
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,8 +34,7 @@ Future<void> initializeNotifications() async {
   const AndroidInitializationSettings initializationSettingsAndroid =
       AndroidInitializationSettings('@mipmap/ic_launcher');
 
-  const InitializationSettings initializationSettings =
-      InitializationSettings(android: initializationSettingsAndroid);
+  const InitializationSettings initializationSettings = InitializationSettings(android: initializationSettingsAndroid);
 
   await flutterLocalNotificationsPlugin.initialize(
     initializationSettings,
@@ -74,7 +72,7 @@ class MyApp extends StatelessWidget {
     final double textScaleFactor = MediaQuery.of(context).textScaleFactor;
 
     return MaterialApp(
-      title: 'Buah Hati',
+      title: 'SAMUDRA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.getTheme(textScaleFactor),
       navigatorKey: NavigationService.navigatorKey,

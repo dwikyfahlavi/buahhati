@@ -6,25 +6,22 @@ class MedicineTrackerPage extends StatefulWidget {
   const MedicineTrackerPage({super.key});
 
   @override
-  _MedicineTrackerPageState createState() => _MedicineTrackerPageState();
+  State<MedicineTrackerPage> createState() => _MedicineTrackerPageState();
 }
 
 class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
   final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
-  MedicineTrackerBloc bloc = MedicineTrackerBloc();
+  final MedicineTrackerBloc bloc = MedicineTrackerBloc();
 
   @override
   void initState() {
     super.initState();
-    bloc.initData().then((_) {
-      _showDialogIfNeeded();
-    });
+    bloc.initData().then((_) => _showDialogIfNeeded());
   }
 
   void _showDialogIfNeeded() {
     if (!bloc.isTodayMarked) {
-      Future.delayed(
-          Duration.zero, () => _showMarkMedicineDialog(bloc.todayKey));
+      Future.delayed(Duration.zero, () => _showMarkMedicineDialog(bloc.todayKey));
     }
   }
 
@@ -32,46 +29,12 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          titlePadding: const EdgeInsets.only(left: 24, top: 16),
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // SizedBox(width: 2),
-              const Text('Waktu Makan Obat', style: TextStyle(fontSize: 20)),
-              IconButton(
-                icon: const Icon(
-                  Icons.close,
-                  size: 32,
-                ),
-                onPressed: () {
-                  Navigator.of(context).pop(); // Close the dialog
-                },
-              ),
-            ],
-          ),
-          content: const Text('Apakah Anda makan obat pada waktu 19:00?'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                // Mark as submitted for today and save status
-                _markMedicineTimeForToday('green', date);
-                Navigator.of(context).pop();
-              },
-              child: const Text('Tepat Waktu'),
-            ),
-            TextButton(
-              onPressed: () {
-                _markMedicineTimeForToday('red', date);
-                // Leave the dialog to appear again later
-                Navigator.of(context).pop();
-              },
-              child: const Text('Terlambat'),
-            ),
-          ],
-        );
-      },
+      builder: (context) => _MedicineDialog(
+        onMark: (status) {
+          _markMedicineTimeForToday(status, date);
+          Navigator.of(context).pop();
+        },
+      ),
     );
   }
 
@@ -81,176 +44,262 @@ class _MedicineTrackerPageState extends State<MedicineTrackerPage> {
   }
 
   Widget _buildCalendar(Map<String, String> dateStatus) {
-    DateTime today = DateTime.now();
-    List<DateTime> days = List.generate(
-      31,
-      (index) => DateTime(today.year, today.month, index + 1),
+    final today = DateTime.now();
+    final daysInMonth = DateUtils.getDaysInMonth(today.year, today.month);
+    final days = List.generate(
+      daysInMonth,
+      (i) => DateTime(today.year, today.month, i + 1),
     );
 
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 7, // Days in a week
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-      ),
-      itemCount: days.length,
-      itemBuilder: (context, index) {
-        DateTime date = days[index];
-        String formattedDate = _dateFormat.format(date);
-        String? status = dateStatus[formattedDate];
+    return Card(
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: GridView.builder(
+          physics: const BouncingScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+          ),
+          itemCount: days.length,
+          itemBuilder: (context, i) {
+            final date = days[i];
+            final formatted = _dateFormat.format(date);
+            final status = dateStatus[formatted];
+            final isToday = DateUtils.isSameDay(date, today);
 
-        return GestureDetector(
-          onTap: () {
-            final DateTime now = DateTime.now();
-            final DateTime tappedDate =
-                DateTime(date.year, date.month, date.day);
-            final DateTime today = DateTime(now.year, now.month, now.day);
-
-            if (tappedDate.isAfter(today)) {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Tidak bisa memilih tanggal'),
-                  content: const Text(
-                      'Anda tidak dapat memilih tanggal setelah hari ini.'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('OK'),
-                    ),
-                  ],
-                ),
-              );
-              return;
+            Color? bgColor;
+            if (status == 'green') {
+              bgColor = const Color(0xFF43A047); // HIV green
+            } else if (status == 'red') {
+              bgColor = const Color(0xFFD32F2F); // HIV red
+            } else if (isToday) {
+              bgColor = Colors.amber[200];
             } else {
-              _showMarkMedicineDialog(formattedDate);
+              bgColor = Colors.grey[200];
             }
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: status == 'green'
-                  ? Colors.green
-                  : status == 'red'
-                      ? Colors.red
-                      : Colors.grey[200],
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  DateFormat('d').format(date),
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
+
+            return GestureDetector(
+              onTap: () {
+                if (date.isAfter(today)) {
+                  showDialog(
+                    context: context,
+                    builder: (context) => const _InfoDialog(
+                      title: 'Tidak bisa memilih tanggal',
+                      content: 'Anda tidak dapat memilih tanggal setelah hari ini.',
+                    ),
+                  );
+                } else {
+                  _showMarkMedicineDialog(formatted);
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: bgColor,
+                  boxShadow: isToday
+                      ? [
+                          BoxShadow(
+                            color: Colors.amber.withOpacity(0.3),
+                            blurRadius: 8,
+                            spreadRadius: 2,
+                          )
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${date.day}',
+                  style: TextStyle(
+                    color: status == null ? Colors.black87 : Colors.white,
+                    fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                    fontSize: isToday ? 18 : 16,
                   ),
                 ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildInformationList() {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.circle, color: Colors.green, size: 16),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: MediaQuery.of(context).size.width - 56,
-                child: const Text(
-                  'Hijau: Anda makan obat pada waktu yang tepat (sebelum 19:00)',
-                  style: TextStyle(fontSize: 14),
-                ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Row(
-            children: [
-              Icon(Icons.circle, color: Colors.red, size: 16),
-              SizedBox(width: 8),
-              Text(
-                'Merah: Anda makan obat setelah 19:00',
-                style: TextStyle(fontSize: 14),
-              ),
-            ],
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  getStatusMessage(Map<String, String> dateStatus) {
-    int greenCount =
-        dateStatus.values.where((status) => status == 'green').length;
-    int redCount = dateStatus.values.where((status) => status == 'red').length;
+  Widget _buildLegend() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _LegendDot(color: const Color(0xFF43A047), label: 'Tepat Waktu'),
+        const SizedBox(width: 16),
+        _LegendDot(color: const Color(0xFFD32F2F), label: 'Terlambat'),
+        const SizedBox(width: 16),
+        _LegendDot(color: Colors.amber[200]!, label: 'Hari Ini'),
+      ],
+    );
+  }
 
-    if (greenCount == 0 && redCount == 0) {
-      return 'Belum ada obat yang dimakan';
-    }
-
-    if (greenCount == 31) {
-      return 'Semua obat dimakan sebelum 19:00';
-    }
-
-    if (redCount == 31) {
-      return 'Semua obat dimakan setelah 19:00';
-    }
-
-    return 'Obat dimakan: $greenCount hari tepat waktu, $redCount hari terlambat';
+  String _getStatusMessage(Map<String, String> dateStatus) {
+    final green = dateStatus.values.where((s) => s == 'green').length;
+    final red = dateStatus.values.where((s) => s == 'red').length;
+    if (green == 0 && red == 0) return 'Belum ada obat yang dimakan';
+    if (green == dateStatus.length) return 'Semua obat dimakan sebelum 19:00';
+    if (red == dateStatus.length) return 'Semua obat dimakan setelah 19:00';
+    return 'Obat dimakan: $green hari tepat waktu, $red hari terlambat';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FA),
       appBar: AppBar(
-        title: const Text('Pengingat Minum Obat'),
+        // backgroundColor: const Color(0xFF43A047),
+        title: const Text('Pengingat Minum Obat', style: TextStyle(color: Colors.white)),
+        centerTitle: true,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: StreamBuilder(
-          stream: bloc.dateStatusStream,
-          builder: (context, snapshot) {
-            Map<String, String> dateStatus = snapshot.data ?? {};
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Klik pada tanggal untuk menandai waktu makan obat',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: _buildCalendar(dateStatus),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildInformationList(),
-                  Container(
-                    padding: const EdgeInsets.all(8.0),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      borderRadius: BorderRadius.circular(8.0),
-                    ),
-                    child: Text(
-                      getStatusMessage(dateStatus),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16),
+      body: StreamBuilder<Map<String, String>>(
+        stream: bloc.dateStatusStream,
+        builder: (context, snapshot) {
+          final dateStatus = snapshot.data ?? {};
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Card(
+                  color: Colors.white,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.medication, color: Color(0xFF43A047), size: 32),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Klik tanggal untuk menandai waktu minum obat Anda.',
+                            style: TextStyle(fontSize: 16, color: Colors.grey[800]),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
-          }),
+                ),
+                const SizedBox(height: 18),
+                Expanded(child: _buildCalendar(dateStatus)),
+                const SizedBox(height: 12),
+                _buildLegend(),
+                const SizedBox(height: 18),
+                Card(
+                  color: Colors.white,
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, color: Color(0xFF43A047)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _getStatusMessage(dateStatus),
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(Icons.circle, color: color, size: 16),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 13)),
+      ],
+    );
+  }
+}
+
+class _MedicineDialog extends StatelessWidget {
+  final void Function(String status) onMark;
+  const _MedicineDialog({required this.onMark});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      titlePadding: const EdgeInsets.only(left: 24, top: 20, right: 8),
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text('Waktu Makan Obat', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          IconButton(
+            icon: const Icon(Icons.close, size: 28),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+      content: const Text('Apakah Anda makan obat pada waktu 19:00?', style: TextStyle(fontSize: 16)),
+      actions: [
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF43A047),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          icon: const Icon(Icons.check, color: Colors.white),
+          label: const Text('Tepat Waktu', style: TextStyle(color: Colors.white)),
+          onPressed: () => onMark('green'),
+        ),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFD32F2F),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          icon: const Icon(Icons.schedule, color: Colors.white),
+          label: const Text('Terlambat', style: TextStyle(color: Colors.white)),
+          onPressed: () => onMark('red'),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoDialog extends StatelessWidget {
+  final String title;
+  final String content;
+  const _InfoDialog({required this.title, required this.content});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      content: Text(content),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('OK', style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ],
     );
   }
 }

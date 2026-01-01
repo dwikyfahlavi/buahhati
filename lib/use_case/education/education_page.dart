@@ -10,168 +10,200 @@ class EducationScreen extends StatefulWidget {
   const EducationScreen(this.contentList, {super.key});
 
   @override
-  EducationScreenState createState() => EducationScreenState();
+  State<EducationScreen> createState() => _EducationScreenState();
 }
 
-class EducationScreenState extends State<EducationScreen> {
+class _EducationScreenState extends State<EducationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.secondaryColor,
       body: widget.contentList.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Image.asset('assets/images/banner.jpg',
-                      fit: BoxFit.fitWidth, height: 180),
-                  const SizedBox(
-                    height: 16,
+              child: CustomScrollView(
+                slivers: [
+                  SliverAppBar(
+                    backgroundColor: AppColors.secondaryColor,
+                    expandedHeight: 180,
+                    pinned: true,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: ClipRRect(
+                        borderRadius: const BorderRadius.only(
+                          bottomLeft: Radius.circular(24),
+                          bottomRight: Radius.circular(24),
+                        ),
+                        child: Image.asset(
+                          'assets/images/banner.jpeg',
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                      title: const Text(
+                        'Edukasi',
+                        style: TextStyle(
+                          color: AppColors.onSecondaryColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      centerTitle: true,
+                    ),
                   ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: widget.contentList.length,
-                      itemBuilder: (context, index) {
-                        final content = widget.contentList[index];
-                        return InkWell(
-                          onTap: () {
-                            if (content.type == 'image') {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => FullscreenImageScreen(
-                                    imageUrl:
-                                        convertGoogleDriveUrl(content.url),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final content = widget.contentList[index];
+                          return _ContentCard(
+                            content: content,
+                            onTap: () {
+                              if (content.type == 'image') {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => FullscreenImageScreen(
+                                      imageUrl: convertGoogleDriveUrl(content.url),
+                                    ),
                                   ),
-                                ),
-                              );
-                            } else if (content.type == 'video') {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => VideoPlayerScreen(
-                                    videoUrl: content.url,
+                                );
+                              } else if (content.type == 'video') {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => VideoPlayerScreen(
+                                      videoUrl: content.url,
+                                    ),
                                   ),
-                                ),
-                              );
-                            }
-                          },
-                          child: Card(
-                            color: AppColors.secondaryColor,
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(12)),
-                                  child: content.type == 'image'
-                                      ? Image.network(
-                                          convertGoogleDriveUrl(content.url),
-                                          height: 180,
-                                          width: double.infinity,
-                                          fit: BoxFit.cover,
-                                          loadingBuilder: (context, child,
-                                              loadingProgress) {
-                                            if (loadingProgress == null) {
-                                              return child;
-                                            }
-                                            return Center(
-                                              child: CircularProgressIndicator(
-                                                value: loadingProgress
-                                                            .expectedTotalBytes !=
-                                                        null
-                                                    ? loadingProgress
-                                                            .cumulativeBytesLoaded /
-                                                        (loadingProgress
-                                                                .expectedTotalBytes ??
-                                                            1)
-                                                    : null,
-                                              ),
-                                            );
-                                          },
-                                          errorBuilder:
-                                              (context, error, stackTrace) {
-                                            return const Center(
-                                              child: Icon(Icons.error,
-                                                  color: Colors.red),
-                                            );
-                                          },
-                                        )
-                                      : const Icon(
-                                          Icons.video_library,
-                                          size: 180,
-                                          color: Colors.grey,
-                                        ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.all(12.0),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        content.title,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.onSecondaryColor,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        content.type == 'image'
-                                            ? 'Gambar'
-                                            : 'Video',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.onSecondaryColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                                );
+                              }
+                            },
+                          );
+                        },
+                        childCount: widget.contentList.length,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-      // floatingActionButton: FloatingActionButton(
-      //   onPressed: () {
-      //     // Example: Adding a sample content item
-      //     addContentItem(ContentItem(
-      //       id: '',
-      //       type: 'image',
-      //       title: 'Sample Image Content',
-      //       url: 'https://drive.google.com/uc?id=sample_image_id',
-      //     ));
-      //   },
-      //   child: Icon(Icons.add),
-      // ),
     );
   }
 
   String convertGoogleDriveUrl(String url) {
-    final uri = Uri.parse(url);
-
-    // Check if the URL is a valid Google Drive file link
+    final uri = Uri.tryParse(url);
+    if (uri == null) return '';
     if (uri.host == "drive.google.com" && uri.pathSegments.contains("file")) {
-      // Extract the file ID from the URL
-      final fileId = uri.pathSegments[2];
-      // Return the direct link format
+      final fileId = uri.pathSegments.length > 2 ? uri.pathSegments[2] : '';
       return "https://drive.google.com/uc?id=$fileId";
-    } else {
-      return '';
-      // throw Exception("Invalid Google Drive file URL");
     }
+    return '';
+  }
+}
+
+class _ContentCard extends StatelessWidget {
+  final ContentItem content;
+  final VoidCallback onTap;
+
+  const _ContentCard({required this.content, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final isImage = content.type == 'image';
+    return Card(
+      color: AppColors.primaryColor.withOpacity(0.95),
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            isImage
+                ? Image.network(
+                    _getImageUrl(content.url),
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return SizedBox(
+                        height: 180,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            value: loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded / (loadingProgress.expectedTotalBytes ?? 1)
+                                : null,
+                          ),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) => const SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: Icon(Icons.broken_image, color: Colors.red, size: 48),
+                      ),
+                    ),
+                  )
+                : Container(
+                    height: 180,
+                    width: double.infinity,
+                    color: AppColors.secondaryColor.withOpacity(0.2),
+                    child: const Center(
+                      child: Icon(Icons.play_circle_fill, size: 64, color: Colors.white70),
+                    ),
+                  ),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    content.title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.onSecondaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Chip(
+                    label: Text(
+                      isImage ? 'Gambar' : 'Video',
+                      style: const TextStyle(
+                        color: AppColors.onSecondaryColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    backgroundColor: isImage ? Colors.redAccent.withOpacity(0.8) : Colors.purple.withOpacity(0.8),
+                    visualDensity: VisualDensity.compact,
+                    shape: const StadiumBorder(
+                      side: BorderSide(
+                        color: Colors.white,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _getImageUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return '';
+    if (uri.host == "drive.google.com" && uri.pathSegments.contains("file")) {
+      final fileId = uri.pathSegments.length > 2 ? uri.pathSegments[2] : '';
+      return "https://drive.google.com/uc?id=$fileId";
+    }
+    return url;
   }
 }

@@ -11,6 +11,20 @@ class MythFact {
     required this.isExpanded,
   });
 
+  MythFact copyWith({
+    String? id,
+    String? question,
+    String? answer,
+    bool? isExpanded,
+  }) {
+    return MythFact(
+      id: id ?? this.id,
+      question: question ?? this.question,
+      answer: answer ?? this.answer,
+      isExpanded: isExpanded ?? this.isExpanded,
+    );
+  }
+
   // Factory method to create an instance from Firestore data
   factory MythFact.fromFirestore(Map<String, dynamic> data, String id) {
     return MythFact(

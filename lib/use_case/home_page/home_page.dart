@@ -17,61 +17,97 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final HomePageBloc _bloc = HomePageBloc();
+  late final HomePageBloc _bloc;
 
   @override
   void initState() {
-    _bloc.initData();
     super.initState();
+    _bloc = HomePageBloc();
+    _bloc.initData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    List<Widget> pages = [
+  List<Widget> _buildPages(bool isAdmin) {
+    return [
       StreamBuilder(
-          stream: _bloc.contentListStream,
-          builder: (context, snapshot) {
-            List<ContentItem>? contentList = snapshot.data;
-            if (contentList == null) {
-              return const SizedBox();
-            }
-
-            return EducationScreen(contentList);
-          }),
+        stream: _bloc.contentListStream,
+        builder: (context, snapshot) {
+          List<ContentItem>? contentList = snapshot.data;
+          if (contentList == null) return const SizedBox();
+          return EducationScreen(contentList);
+        },
+      ),
       StreamBuilder(
         stream: _bloc.mythsFactsListStream,
         builder: (context, snapshot) {
           List<MythFact>? mythsFactsList = snapshot.data;
-          if (mythsFactsList == null) {
-            return const SizedBox();
-          }
+          if (mythsFactsList == null) return const SizedBox();
           return MythFactPage(mythsFactsList, (isExpanded, index) {
             _bloc.changeExpandedState(isExpanded, index);
           });
         },
       ),
-      const MedicineTrackerPage(),
-      const MedicineTrackerAdminPage(),
-      const SettingsPage(),
+      !isAdmin ? const MedicineTrackerPage() : const MedicineTrackerAdminPage(),
+      SettingsPage(isAdmin),
     ];
+  }
 
+  List<BottomNavigationBarItem> _buildNavItems(bool isAdmin) {
+    return [
+      const BottomNavigationBarItem(
+        backgroundColor: AppColors.secondaryColor,
+        activeIcon: Icon(Icons.school, size: 24),
+        icon: Icon(Icons.school_outlined, size: 24),
+        label: 'Edukasi',
+      ),
+      const BottomNavigationBarItem(
+        backgroundColor: AppColors.secondaryColor,
+        activeIcon: Icon(Icons.chat_bubble, size: 24),
+        icon: Icon(Icons.chat_bubble_outline, size: 24),
+        label: 'Mitos & Fakta',
+      ),
+      !isAdmin
+          ? const BottomNavigationBarItem(
+              backgroundColor: AppColors.secondaryColor,
+              activeIcon: Icon(Icons.medication, size: 24),
+              icon: Icon(Icons.medication_outlined, size: 24),
+              label: 'Pengingat',
+            )
+          : const BottomNavigationBarItem(
+              backgroundColor: AppColors.secondaryColor,
+              activeIcon: Icon(Icons.dashboard, size: 24),
+              icon: Icon(Icons.dashboard_outlined, size: 24),
+              label: 'Dashboard Pengingat',
+            ),
+      const BottomNavigationBarItem(
+        backgroundColor: AppColors.secondaryColor,
+        activeIcon: Icon(Icons.settings, size: 24),
+        icon: Icon(Icons.settings_outlined, size: 24),
+        label: 'Pengaturan',
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryColor,
-                blurRadius: 10,
-              ),
-            ],
-          ),
-          child: StreamBuilder(
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryColor,
+              blurRadius: 10,
+            ),
+          ],
+        ),
+        child: StreamBuilder<bool>(
+          stream: _bloc.isAdminStream,
+          builder: (context, adminSnap) {
+            final isAdmin = adminSnap.data ?? false;
+            final navItems = _buildNavItems(isAdmin);
+            return StreamBuilder<int>(
               stream: _bloc.indexPageStream,
-              builder: (context, snapshot) {
-                int? index = snapshot.data;
-                if (index == null) {
-                  return const SizedBox();
-                }
+              builder: (context, indexSnap) {
+                final index = indexSnap.data ?? 0;
                 return BottomNavigationBar(
                   type: BottomNavigationBarType.shifting,
                   currentIndex: index,
@@ -79,79 +115,28 @@ class _HomePageState extends State<HomePage> {
                   selectedItemColor: AppColors.onSecondaryColor,
                   unselectedItemColor: AppColors.onBackgroundColor,
                   onTap: (v) => _bloc.changeIndexPage(v),
-                  items: const [
-                    BottomNavigationBarItem(
-                      backgroundColor: AppColors.secondaryColor,
-                      activeIcon: Icon(
-                        Icons.school,
-                        size: 24,
-                      ),
-                      icon: Icon(
-                        Icons.school_outlined,
-                        size: 24,
-                      ),
-                      label: 'Edukasi',
-                    ),
-                    BottomNavigationBarItem(
-                      backgroundColor: AppColors.secondaryColor,
-                      activeIcon: Icon(
-                        Icons.chat_bubble,
-                        size: 24,
-                      ),
-                      icon: Icon(
-                        Icons.chat_bubble_outline,
-                        size: 24,
-                      ),
-                      label: 'Mitos & Fakta',
-                    ),
-                    BottomNavigationBarItem(
-                      backgroundColor: AppColors.secondaryColor,
-                      activeIcon: Icon(
-                        Icons.medication,
-                        size: 24,
-                      ),
-                      icon: Icon(
-                        Icons.medication_outlined,
-                        size: 24,
-                      ),
-                      label: 'Pengingat',
-                    ),
-                    BottomNavigationBarItem(
-                      backgroundColor: AppColors.secondaryColor,
-                      activeIcon: Icon(
-                        Icons.settings,
-                        size: 24,
-                      ),
-                      icon: Icon(
-                        Icons.settings_outlined,
-                        size: 24,
-                      ),
-                      label: 'Dashboard Pengingat',
-                    ),
-                    BottomNavigationBarItem(
-                      backgroundColor: AppColors.secondaryColor,
-                      activeIcon: Icon(
-                        Icons.settings,
-                        size: 24,
-                      ),
-                      icon: Icon(
-                        Icons.settings_outlined,
-                        size: 24,
-                      ),
-                      label: 'Pengaturan',
-                    ),
-                  ],
+                  items: navItems,
                 );
-              }),
+              },
+            );
+          },
         ),
-        body: StreamBuilder(
+      ),
+      body: StreamBuilder<bool>(
+        stream: _bloc.isAdminStream,
+        builder: (context, adminSnap) {
+          final isAdmin = adminSnap.data ?? false;
+          final pages = _buildPages(isAdmin);
+          return StreamBuilder<int>(
             stream: _bloc.indexPageStream,
-            builder: (context, snapshot) {
-              int? index = snapshot.data;
-              if (index == null) {
-                return const SizedBox();
-              }
-              return pages.elementAt(index);
-            }));
+            builder: (context, indexSnap) {
+              final index = indexSnap.data ?? 0;
+              if (index < 0 || index >= pages.length) return const SizedBox();
+              return pages[index];
+            },
+          );
+        },
+      ),
+    );
   }
 }

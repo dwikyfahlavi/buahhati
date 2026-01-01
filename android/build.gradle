@@ -5,8 +5,9 @@ buildscript {
     }
     dependencies {
         // Add the Google Services plugin
+        classpath "com.android.tools.build:gradle:8.0.2" // Ensure this is your Android Gradle Plugin version
         classpath 'com.google.gms:google-services:4.3.15' // Use the latest version
-        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.10' // Adjust based on your Kotlin version
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.0' // Adjust based on your Kotlin version
     }
 }
 
@@ -15,6 +16,15 @@ allprojects {
         google()
         mavenCentral()
     }
+    configurations.all {
+        resolutionStrategy.force "org.jetbrains.kotlin:kotlin-stdlib:1.8.0"
+        resolutionStrategy.force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0"
+    }
+    gradle.projectsEvaluated {
+        tasks.withType(JavaCompile) {
+            options.compilerArgs << "-Xlint:deprecation"
+        }
+    }   
 }
 
 rootProject.buildDir = "../build"

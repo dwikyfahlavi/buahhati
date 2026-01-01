@@ -19,30 +19,28 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _checkLoginWithFirebase() async {
-    // Make sure to add `import 'package:firebase_auth/firebase_auth.dart';` at the top of the file.
     try {
       final user = FirebaseAuth.instance.currentUser;
-      print('Current user: ${user?.email}');
       if (user != null) {
         // Optionally refresh user data
         await user.reload();
         final refreshedUser = FirebaseAuth.instance.currentUser;
         if (refreshedUser != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            NavigationService.pushAndRemoveUntil(AppRoutes.home);
-          });
+          // WidgetsBinding.instance.addPostFrameCallback((_) {
+          // if (!mounted) return;
+          NavigationService.pushAndRemoveUntil(AppRoutes.home);
+          // });
           return;
         }
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        // if (!mounted) return;
         NavigationService.pushAndRemoveUntil(AppRoutes.login);
       });
     } catch (_) {
       // On error, navigate to login as a safe fallback
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        // if (!mounted) return;
         NavigationService.pushAndRemoveUntil(AppRoutes.login);
       });
     }
@@ -89,10 +87,20 @@ class _SplashPageState extends State<SplashPage> {
                 ),
               ),
               Text(
-                'Buah Hati',
-                style: Theme.of(context).textTheme.displaySmall!.copyWith(
+                'SAMUDRA',
+                style: Theme.of(context).textTheme.displayMedium!.copyWith(
                       color: AppColors.backgroundColor,
                     ),
+              ),
+              const SizedBox(
+                height: 8,
+              ),
+              const Text(
+                'Salam sapa untuk ODHA di Pusakanagara',
+                style: TextStyle(
+                  color: AppColors.backgroundColor,
+                  fontSize: 16,
+                ),
               ),
             ],
           ),

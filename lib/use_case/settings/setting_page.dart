@@ -9,178 +9,97 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final bool isAdmin;
+  const SettingsPage(this.isAdmin, {super.key});
 
   @override
-  SettingsPageState createState() => SettingsPageState();
+  State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class SettingsPageState extends State<SettingsPage> {
-  bool _isAuthenticated = false; // Tracks if the password is correct
-  final String correctPassword =
-      'admin123'; // Replace with your desired password
+class _SettingsPageState extends State<SettingsPage> {
   bool _isNotificationOn = false;
   final LocalStorage _localStorage = LocalStorage();
 
   @override
   void initState() {
-    _localStorage.loadNotificationState().then((value) {
-      setState(() {
-        _isNotificationOn = value;
-      });
-    });
     super.initState();
+    _loadNotificationState();
+  }
+
+  Future<void> _loadNotificationState() async {
+    final value = await _localStorage.loadNotificationState();
+    if (mounted) setState(() => _isNotificationOn = value);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
       appBar: AppBar(
-        title: const Text("Pengaturan",
-            style: TextStyle(
-              color: AppColors.secondaryColor,
-            )),
-        backgroundColor: AppColors.backgroundColor,
+        title: const Text(
+          "Pengaturan",
+          style: TextStyle(
+            color: AppColors.secondaryColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColors.secondaryColor),
       ),
-      body: ListView(
-        children: [
-          ExpansionTile(
-            title: const Text('Masuk sebagai Admin'),
-            initiallyExpanded: _isAuthenticated,
-            onExpansionChanged: (isExpanded) async {
-              if (!_isAuthenticated) {
-                bool success = await _showPasswordDialog(context);
-                if (success) {
-                  setState(() {
-                    _isAuthenticated = true;
-                  });
-                }
-              }
-            },
-            children: _isAuthenticated
-                ? [
-                    ListTile(
-                      title: const Text('Tambahkan Konten'),
-                      onTap: () {
-                        // Navigate to Add Content screen
-                        _navigateToAddContent();
-                      },
-                    ),
-                    ListTile(
-                      title: const Text('Tambahkan Mitos Fakta'),
-                      onTap: () {
-                        // Navigate to Add Myth Fact screen
-                        _navigateToAddMythFact();
-                      },
-                    ),
-                  ]
-                : [],
-          ),
-          SwitchListTile(
-            title: const Text('Aktifkan Pengingat Obat Setiap Pukul 19:00'),
-            value: _isNotificationOn,
-            onChanged: (value) async {
-              setState(() {
-                _isNotificationOn = value;
-              });
-              await _localStorage.saveNotificationState(value);
-              if (value) {
-                await _scheduleNotification();
-              } else {
-                await _cancelNotifications();
-              }
-            },
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: ElevatedButton(
-              onPressed: _scheduleTestNotification,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          children: [
+            if (widget.isAdmin) ...[
+              _SettingsCard(
+                icon: Icons.add_circle_outline,
+                title: 'Tambahkan Konten',
+                onTap: _navigateToAddContent,
               ),
-              child: const Text('Test Notification'),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: ElevatedButton(
-              onPressed: () async {
-                try {
-                  // Sign out using Firebase Auth and navigate to login route
-                  await FirebaseAuth.instance.signOut();
-                  setState(() {
-                    _isAuthenticated = false;
-                  });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Berhasil logout')),
-                  );
-                  Navigator.of(context)
-                      .pushNamedAndRemoveUntil('/login', (route) => false);
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Logout gagal: $e')),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey,
+              _SettingsCard(
+                icon: Icons.fact_check_outlined,
+                title: 'Tambahkan Mitos Fakta',
+                onTap: _navigateToAddMythFact,
               ),
-              child: const Text('Logout'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<bool> _showPasswordDialog(BuildContext context) async {
-    final TextEditingController passwordController = TextEditingController();
-    bool isAuthenticated = false;
-
-    await showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Masukkan Password'),
-          content: TextField(
-            controller: passwordController,
-            obscureText: true,
-            decoration: const InputDecoration(hintText: 'Password'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                if (passwordController.text == 'admin123') {
-                  isAuthenticated = true;
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Mohon maaf password salah !')),
-                  );
-                }
-                Navigator.of(context).pop();
+              const SizedBox(height: 16),
+            ],
+            _SettingsSwitchCard(
+              icon: Icons.notifications_active_outlined,
+              title: 'Aktifkan Pengingat Obat Setiap Pukul 19:00',
+              value: _isNotificationOn,
+              onChanged: (value) async {
+                setState(() => _isNotificationOn = value);
+                await _localStorage.saveNotificationState(value);
+                value ? await _scheduleNotification() : await _cancelNotifications();
               },
-              child: const Text('Masuk'),
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Batal'),
+            const SizedBox(height: 16),
+            _SettingsCard(
+              icon: Icons.notifications,
+              title: 'Test Notification',
+              color: Colors.redAccent,
+              onTap: _scheduleTestNotification,
+            ),
+            const SizedBox(height: 16),
+            _SettingsCard(
+              icon: Icons.logout,
+              title: 'Logout',
+              color: Colors.white,
+              onTap: _logout,
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
-
-    return isAuthenticated;
   }
 
   Future<void> _scheduleTestNotification() async {
     tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
     final now = tz.TZDateTime.now(tz.local);
-    final scheduledTime =
-        now.add(const Duration(seconds: 5)); // Test in 5 seconds
+    final scheduledTime = now.add(const Duration(seconds: 5));
 
     const androidDetails = AndroidNotificationDetails(
       'test_channel',
@@ -193,24 +112,24 @@ class SettingsPageState extends State<SettingsPage> {
     const notificationDetails = NotificationDetails(android: androidDetails);
 
     await flutterLocalNotificationsPlugin.zonedSchedule(
-        0, // Unique ID
-        'Obatnya Menunggu!', // Title
-        'Jangan lupa minum obat yaa!', // Body
-        scheduledTime,
-        notificationDetails,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Test notification akan muncul dalam 5 detik!')),
+      0,
+      'Obatnya Menunggu!',
+      'Jangan lupa minum obat yaa!',
+      scheduledTime,
+      notificationDetails,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Test notification akan muncul dalam 5 detik!')),
+      );
+    }
   }
 
   Future<void> _scheduleNotification() async {
-    const AndroidNotificationDetails androidNotificationDetails =
-        AndroidNotificationDetails(
+    const androidDetails = AndroidNotificationDetails(
       'medicine_channel',
       'Medicine Reminder',
       channelDescription: 'Channel for daily medicine reminders',
@@ -218,32 +137,24 @@ class SettingsPageState extends State<SettingsPage> {
       priority: Priority.high,
     );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidNotificationDetails);
+    const notificationDetails = NotificationDetails(android: androidDetails);
 
     await flutterLocalNotificationsPlugin.zonedSchedule(
-        0,
-        'Pengingat Obat',
-        'Sudah jam 19:00, jangan lupa minum obat yaa!',
-        _nextInstanceOf19(),
-        notificationDetails,
-        matchDateTimeComponents: DateTimeComponents.time,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
+      0,
+      'Pengingat Obat',
+      'Sudah jam 19:00, jangan lupa minum obat yaa!',
+      _nextInstanceOf19(),
+      notificationDetails,
+      matchDateTimeComponents: DateTimeComponents.time,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
   }
 
   tz.TZDateTime _nextInstanceOf19() {
     final now = tz.TZDateTime.now(tz.local);
-
-    final scheduledDate =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, 19);
-
-    final adjustedDate = scheduledDate.isBefore(now)
-        ? scheduledDate.add(const Duration(days: 1))
-        : scheduledDate;
-
-    return adjustedDate;
+    final scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, 19);
+    return scheduledDate.isBefore(now) ? scheduledDate.add(const Duration(days: 1)) : scheduledDate;
   }
 
   Future<void> _cancelNotifications() async {
@@ -251,16 +162,98 @@ class SettingsPageState extends State<SettingsPage> {
   }
 
   void _navigateToAddContent() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddContentForm()),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AddContentForm()));
   }
 
   void _navigateToAddMythFact() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddMythFactForm()),
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AddMythFactForm()));
+  }
+
+  Future<void> _logout() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Berhasil logout')),
+        );
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Logout gagal: $e')),
+        );
+      }
+    }
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const _SettingsCard({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 2,
+      color: color?.withOpacity(0.1) ?? Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        leading: Icon(icon, color: color ?? AppColors.primaryColor),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: color ?? AppColors.primaryColor,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _SettingsSwitchCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingsSwitchCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 2,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        leading: Icon(icon, color: AppColors.primaryColor),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        trailing: Switch(
+          value: value,
+          activeColor: AppColors.primaryColor,
+          onChanged: onChanged,
+        ),
+      ),
     );
   }
 }

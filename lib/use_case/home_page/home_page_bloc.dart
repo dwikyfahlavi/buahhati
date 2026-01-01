@@ -2,6 +2,7 @@ import 'package:buah_hati/data/models/content_list_model.dart';
 import 'package:buah_hati/data/models/drug_list_model.dart';
 import 'package:buah_hati/data/models/myth_fact_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -12,25 +13,25 @@ class HomePageBloc {
   List<MythFact> mythsFactsList = [];
   List<Drug> drugList = [];
   String? indexPage;
+  bool? isAdmin;
 
-  final BehaviorSubject<int> _behaviorSubjectIndexPage =
-      BehaviorSubject<int>.seeded(0);
+  final BehaviorSubject<bool> _behaviorSubjectIsAdmin = BehaviorSubject<bool>.seeded(false);
 
-  final BehaviorSubject<List<ContentItem>> _behaviorSubjectListContent =
-      BehaviorSubject<List<ContentItem>>.seeded([]);
+  final BehaviorSubject<int> _behaviorSubjectIndexPage = BehaviorSubject<int>.seeded(0);
 
-  final BehaviorSubject<List<MythFact>> _behaviorSubjectListMythsFacts =
-      BehaviorSubject<List<MythFact>>.seeded([]);
+  final BehaviorSubject<List<ContentItem>> _behaviorSubjectListContent = BehaviorSubject<List<ContentItem>>.seeded([]);
+
+  final BehaviorSubject<List<MythFact>> _behaviorSubjectListMythsFacts = BehaviorSubject<List<MythFact>>.seeded([]);
 
   ValueStream<int> get indexPageStream => _behaviorSubjectIndexPage.stream;
-  ValueStream<List<ContentItem>> get contentListStream =>
-      _behaviorSubjectListContent.stream;
-  ValueStream<List<MythFact>> get mythsFactsListStream =>
-      _behaviorSubjectListMythsFacts.stream;
+  ValueStream<List<ContentItem>> get contentListStream => _behaviorSubjectListContent.stream;
+  ValueStream<List<MythFact>> get mythsFactsListStream => _behaviorSubjectListMythsFacts.stream;
+  ValueStream<bool> get isAdminStream => _behaviorSubjectIsAdmin.stream;
 
   initData() async {
     await fetchContent();
     await fetchMythsAndFacts();
+    await isUserAdmin();
   }
 
   Future<void> fetchMythsAndFacts() async {
@@ -49,12 +50,30 @@ class HomePageBloc {
     }
   }
 
+  Future<void> isUserAdmin() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      final doc = await _firestore.collection('users').doc(user?.uid).get();
+      if (!doc.exists) isAdmin = false;
+      final data = doc.data();
+      if (data == null) isAdmin = false;
+      final role = data?['role'];
+      if (role == null) isAdmin = false;
+      isAdmin = role.toString().toLowerCase() == 'admin';
+      _behaviorSubjectIsAdmin.sink.add(isAdmin!);
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error checking admin role: $e');
+      }
+      isAdmin = false;
+      _behaviorSubjectIsAdmin.sink.add(isAdmin!);
+    }
+  }
+
   Future<void> fetchContent() async {
     try {
       final querySnapshot = await _firestore.collection('content_items').get();
-      contentList = querySnapshot.docs
-          .map((doc) => ContentItem.fromFirestore(doc.data(), doc.id))
-          .toList();
+      contentList = querySnapshot.docs.map((doc) => ContentItem.fromFirestore(doc.data(), doc.id)).toList();
       _behaviorSubjectListContent.sink.add(contentList);
     } catch (e) {
       if (kDebugMode) {
@@ -88,7 +107,7 @@ class HomePageBloc {
   }
 
   changeIndexPage(int page) {
-    initData();
+    // initData();
     _behaviorSubjectIndexPage.sink.add(page);
   }
 
